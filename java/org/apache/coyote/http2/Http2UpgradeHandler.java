@@ -1144,6 +1144,21 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     }
 
 
+    /*
+     * Removes a stream that will not write anything else (e.g. because it has been reset) from the backlog of streams
+     * waiting for an allocation from the connection flow control window so that the window is not allocated to it.
+     */
+    synchronized void removeFromBackLog(Stream stream) {
+        BacklogTracker tracker = backLogStreams.remove(stream);
+        if (tracker != null) {
+            backLogSize -= tracker.getRemainingReservation();
+            if (backLogSize < 0) {
+                backLogSize = 0;
+            }
+        }
+    }
+
+
     private synchronized Set<AbstractStream> releaseBackLog(int increment) {
         Set<AbstractStream> result = new HashSet<>();
         if (backLogSize < increment) {
@@ -1306,7 +1321,7 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     }
 
 
-    private void close() {
+    void close() {
         ConnectionState previous = connectionState.getAndSet(ConnectionState.CLOSED);
         if (previous == ConnectionState.CLOSED) {
             // Already closed
