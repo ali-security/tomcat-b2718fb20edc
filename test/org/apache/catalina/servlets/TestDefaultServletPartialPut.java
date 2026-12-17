@@ -127,7 +127,7 @@ public class TestDefaultServletPartialPut extends TomcatBaseTest {
         putClient.setRequest(new String[] {
                 "PUT " + target + " HTTP/1.1" + CRLF +
                 "Host: localhost:" + getPort() + CRLF +
-                "Content-Range: bytes 0-" + PATCH_LEN + "/" + START_LEN + CRLF +
+                "Content-Range: bytes=0-" + PATCH_LEN + "/" + START_LEN + CRLF +
                 "Content-Length: " + PATCH_LEN + CRLF +
                 CRLF +
                 PATCH_TEXT
@@ -175,7 +175,7 @@ public class TestDefaultServletPartialPut extends TomcatBaseTest {
         putClient.setRequest(new String[] {
                 "PUT " + target + " HTTP/1.1" + CRLF +
                 "Host: localhost:" + getPort() + CRLF +
-                "Content-Range: bytes 0-" + (payload.length() - 1) + "/" + payloadLen + CRLF +
+                "Content-Range: bytes=0-" + (payload.length() - 1) + "/" + payloadLen + CRLF +
                 "Content-Length: " + payloadLen + CRLF +
                 CRLF +
                 payload
@@ -237,7 +237,7 @@ public class TestDefaultServletPartialPut extends TomcatBaseTest {
         putClient.setRequest(new String[] {
                 "PUT " + attackerTarget + " HTTP/1.1" + CRLF +
                 "Host: localhost:" + getPort() + CRLF +
-                "Content-Range: bytes 0-" + (totalLen - 1) + "/" + totalLen + CRLF +
+                "Content-Range: bytes=0-" + (totalLen - 1) + "/" + totalLen + CRLF +
                 "Content-Length: " + attackerText.length() + CRLF +
                 CRLF +
                 attackerText
@@ -266,7 +266,7 @@ public class TestDefaultServletPartialPut extends TomcatBaseTest {
         putClient.setRequest(new String[] {
                 "PUT " + victimTarget + " HTTP/1.1" + CRLF +
                 "Host: localhost:" + getPort() + CRLF +
-                "Content-Range: bytes " + (totalLen - victimPatchText.length()) + "-" +
+                "Content-Range: bytes=" + (totalLen - victimPatchText.length()) + "-" +
                         (totalLen - 1) + "/" + totalLen + CRLF +
                 "Content-Length: " + victimPatchText.length() + CRLF +
                 CRLF +
@@ -319,7 +319,7 @@ public class TestDefaultServletPartialPut extends TomcatBaseTest {
             String request =
                     "PUT " + target + " HTTP/1.1" + CRLF +
                     "Host: localhost:" + getPort() + CRLF +
-                    "Content-Range: bytes 0-99/100" + CRLF +
+                    "Content-Range: bytes=0-99/100" + CRLF +
                     "Content-Length: 100" + CRLF +
                     "Connection: close" + CRLF +
                     CRLF +
