@@ -18,6 +18,14 @@ package org.apache.tomcat.util.net;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+
+import javax.net.ssl.SNIHostName;
+import javax.net.ssl.SNIServerName;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLParameters;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -70,6 +78,70 @@ public class TestTLSClientHelloExtractor {
         testInput.put((byte) 0);
 
         doTestInputNeedRead(testInput);
+    }
+
+
+    @Test
+    public void testSniHostName() throws Exception {
+        ByteBuffer clientHello = createClientHello("foobar", null);
+        TLSClientHelloExtractor extractor = new TLSClientHelloExtractor(clientHello);
+        Assert.assertEquals(ExtractorResult.COMPLETE, extractor.getResult());
+        Assert.assertEquals("foobar", extractor.getSNIValue());
+    }
+
+
+    /*
+     * RFC 6066 does not permit a trailing period in the SNI host name. Accepting
+     * one would allow the TLS handshake to use a different SSLHostConfig than
+     * the one associated with the (absolute) host name used by the protocol.
+     */
+    @Test(expected=IOException.class)
+    public void testSniHostNameTrailingPeriod() throws Exception {
+        // The JSSE client refuses to send a trailing period so send a host name
+        // of the same length and then modify the generated client hello
+        ByteBuffer clientHello = createClientHello("foobarx", "foobar.");
+        TLSClientHelloExtractor extractor = new TLSClientHelloExtractor(clientHello);
+        // Expect this to fail
+        extractor.getResult();
+    }
+
+
+    private static ByteBuffer createClientHello(String sniHostName, String replacement) throws Exception {
+        SSLContext sslContext = SSLContext.getInstance("TLS");
+        sslContext.init(null, null, null);
+        SSLEngine sslEngine = sslContext.createSSLEngine(sniHostName, 443);
+        sslEngine.setUseClientMode(true);
+        SSLParameters sslParameters = sslEngine.getSSLParameters();
+        sslParameters.setServerNames(Collections.<SNIServerName>singletonList(new SNIHostName(sniHostName)));
+        sslEngine.setSSLParameters(sslParameters);
+
+        ByteBuffer clientHello = ByteBuffer.allocate(sslEngine.getSession().getPacketBufferSize());
+        sslEngine.beginHandshake();
+        sslEngine.wrap(ByteBuffer.allocate(0), clientHello);
+        sslEngine.closeOutbound();
+
+        if (replacement != null) {
+            byte[] search = sniHostName.getBytes(StandardCharsets.US_ASCII);
+            byte[] replace = replacement.getBytes(StandardCharsets.US_ASCII);
+            Assert.assertEquals(search.length, replace.length);
+            byte[] data = clientHello.array();
+            int end = clientHello.position() - search.length;
+            boolean replaced = false;
+            for (int i = 0; i <= end && !replaced; i++) {
+                boolean match = true;
+                for (int j = 0; j < search.length && match; j++) {
+                    match = data[i + j] == search[j];
+                }
+                if (match) {
+                    System.arraycopy(replace, 0, data, i, replace.length);
+                    replaced = true;
+                }
+            }
+            Assert.assertTrue(replaced);
+        }
+
+        // Buffer is in write mode as expected by the extractor
+        return clientHello;
     }
 
 

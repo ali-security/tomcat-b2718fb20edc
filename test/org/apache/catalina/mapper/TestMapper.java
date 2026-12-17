@@ -307,6 +307,40 @@ public class TestMapper extends LoggingBaseTest {
     }
 
     @Test
+    public void testMapHostTrailingPeriod() throws Exception {
+        // An absolute host name (trailing period) must be mapped to the same
+        // virtual host as the relative one rather than to the default host
+        // else it would bypass the SNI check that is made on the host name.
+        Assert.assertEquals("blah7", mapHost("iowejoiejfoiew."));
+        Assert.assertEquals("blah7", mapHost("IOWEJOIEJFOIEW."));
+        Assert.assertEquals("blah16", mapHost("foo.net."));
+        Assert.assertEquals("blah7", mapHost("iowejoiejfoiew_alias."));
+
+        // Default host
+        String defaultHost = mapHost("unknown");
+        Assert.assertEquals(defaultHost, mapHost("unknown."));
+        Assert.assertEquals(defaultHost, mapHost("."));
+        Assert.assertEquals(defaultHost, mapHost(""));
+    }
+
+    private String mapHost(String hostName) throws Exception {
+        MappingData mappingData = new MappingData();
+        MessageBytes host = MessageBytes.newInstance();
+        host.setString(hostName);
+        MessageBytes uri = MessageBytes.newInstance();
+        uri.setString("/foo/bar/blah/bobou/foo");
+        uri.toChars();
+        uri.getCharChunk().setLimit(-1);
+
+        mapper.map(host, uri, null, mappingData);
+
+        // The host name must not be modified by the mapping
+        Assert.assertEquals(hostName, host.getCharChunk().toString());
+        Assert.assertNotNull(mappingData.host);
+        return mappingData.host.getName();
+    }
+
+    @Test
     public void testAddRemoveContextVersion() throws Exception {
         final String hostName = "iowejoiejfoiew";
         final int iowPos = 4;
